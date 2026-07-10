@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_debug_panel"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="디버그 로그"
+            android:textColor="#FFF4F6F8"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/copyAllButton"
+            android:layout_width="88dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_debug_copy"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:text="전체 복사"
+            android:textAllCaps="false"
+            android:textColor="#FF07110D"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/lastCaptureButton"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_debug_action"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:text="마지막 캡처"
+            android:textAllCaps="false"
+            android:textColor="#FFF4F6F8"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/selectorCheckButton"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_debug_action"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:text="셀렉터 체크"
+            android:textAllCaps="false"
+            android:textColor="#FFF4F6F8"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/capturePreview"
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:layout_marginTop="8dp"
+        android:background="#FF050709"
+        android:contentDescription="마지막 화면 캡처"
+        android:scaleType="centerInside"
+        android:visibility="gone" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:background="#FF303844" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/logRecyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

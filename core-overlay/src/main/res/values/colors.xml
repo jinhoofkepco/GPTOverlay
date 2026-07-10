@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="overlay_surface">#F21A1E24</color>
+    <color name="overlay_control">#FF242A32</color>
+    <color name="overlay_control_pressed">#FF303844</color>
+    <color name="overlay_border">#FF3A424D</color>
+    <color name="overlay_text">#FFF4F6F8</color>
+    <color name="overlay_text_secondary">#FFA4ADB8</color>
+    <color name="overlay_accent">#FF42E0A4</color>
+    <color name="overlay_accent_pressed">#FF2DBD88</color>
+    <color name="overlay_on_accent">#FF07110D</color>
+</resources>

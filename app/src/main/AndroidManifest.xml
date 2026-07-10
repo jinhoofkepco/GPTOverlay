@@ -1,0 +1,48 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:name=".GptOverlayBarApplication"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GptOverlayBar">
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SequenceActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTop"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".OverlayNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gptoverlaybar.action.HIDE_OVERLAY" />
+                <action android:name="com.gptoverlaybar.action.SHOW_OVERLAY" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

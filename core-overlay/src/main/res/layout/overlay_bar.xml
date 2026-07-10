@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="38dp"
+    android:background="@drawable/bg_overlay_bar"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="3dp">
+
+    <ImageButton
+        android:id="@+id/dragHandle"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_overlay_control"
+        android:contentDescription="드래그"
+        android:padding="7dp"
+        android:src="@drawable/ic_overlay_drag" />
+
+    <ImageButton
+        android:id="@+id/collapseButton"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="3dp"
+        android:background="@drawable/bg_overlay_control"
+        android:contentDescription="메뉴 접기"
+        android:padding="7dp"
+        android:src="@drawable/ic_overlay_collapse" />
+
+    <LinearLayout
+        android:id="@+id/menuControls"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Spinner
+            android:id="@+id/category1Spinner"
+            android:layout_width="68dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_overlay_control"
+            android:dropDownWidth="170dp"
+            android:popupBackground="@drawable/bg_overlay_popup" />
+
+        <Spinner
+            android:id="@+id/category2Spinner"
+            android:layout_width="80dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_overlay_control"
+            android:dropDownWidth="210dp"
+            android:popupBackground="@drawable/bg_overlay_popup" />
+
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp">
+
+            <TextView
+                android:id="@+id/sendButton"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_overlay_send"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="보내기"
+                android:textColor="@color/overlay_on_accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/sendProgress"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/overlay_accent"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/historyButton"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_overlay_control"
+            android:contentDescription="답변 기록"
+            android:padding="7dp"
+            android:src="@drawable/ic_overlay_history" />
+
+        <ImageButton
+            android:id="@+id/settingsButton"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_overlay_control"
+            android:contentDescription="설정"
+            android:padding="7dp"
+            android:src="@drawable/ic_overlay_settings" />
+    </LinearLayout>
+</LinearLayout>
