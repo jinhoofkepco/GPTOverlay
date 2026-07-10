@@ -1,14 +1,17 @@
 package com.gptoverlaybar.overlay
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -43,7 +46,7 @@ class OverlayBarService : Service(), OverlayVisibility {
     private lateinit var sendButton: TextView
     private lateinit var sendProgress: ProgressBar
     private lateinit var menuControls: LinearLayout
-    private lateinit var collapseButton: ImageButton
+    private lateinit var dragHandle: ImageButton
     private var debugPanelView: DebugPanelView? = null
     private var barAttached = false
     private var categoryCollectJob: Job? = null
@@ -111,7 +114,6 @@ class OverlayBarService : Service(), OverlayVisibility {
         barView = LayoutInflater.from(this).inflate(R.layout.overlay_bar, null)
         configureControls(barView)
 
-        val dragHandle = barView.findViewById<View>(R.id.dragHandle)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -120,18 +122,7 @@ class OverlayBarService : Service(), OverlayVisibility {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 200 }
-
-        dragHandle.setOnTouchListener(object : View.OnTouchListener {
-            private var sx = 0; private var sy = 0; private var dx = 0f; private var dy = 0f
-            override fun onTouch(v: View, e: MotionEvent): Boolean = when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = lp.x; sy = lp.y; dx = e.rawX; dy = e.rawY; true }
-                MotionEvent.ACTION_MOVE -> {
-                    lp.x = sx + (e.rawX - dx).toInt(); lp.y = sy + (e.rawY - dy).toInt()
-                    windowManager.updateViewLayout(barView, lp); true
-                }
-                else -> false
-            }
-        })
+        configureHandleGestures(lp)
         barLayoutParams = lp
 
         barView.setOnLongClickListener {
@@ -170,9 +161,13 @@ class OverlayBarService : Service(), OverlayVisibility {
         sendButton = view.findViewById(R.id.sendButton)
         sendProgress = view.findViewById(R.id.sendProgress)
         menuControls = view.findViewById(R.id.menuControls)
-        collapseButton = view.findViewById(R.id.collapseButton)
+        dragHandle = view.findViewById(R.id.dragHandle)
         sendButton.setOnClickListener { sendSelectedPrompt() }
-        collapseButton.setOnClickListener { toggleBarCollapsed() }
+        view.findViewById<ImageButton>(R.id.gptButton).setOnClickListener {
+            DebugLog.d("OverlayBar", "GPT panel clicked")
+            OverlayDependencies.actionHandler?.openGateway(this)
+                ?: DebugLog.e("OverlayBar", "gateway handler is not configured")
+        }
         view.findViewById<ImageButton>(R.id.historyButton).setOnClickListener {
             DebugLog.d("OverlayBar", "history clicked")
             OverlayDependencies.actionHandler?.openHistory(this)
@@ -194,20 +189,105 @@ class OverlayBarService : Service(), OverlayVisibility {
         view.findViewById<Spinner>(R.id.category1Spinner).setOnLongClickListener(listener)
         view.findViewById<Spinner>(R.id.category2Spinner).setOnLongClickListener(listener)
         view.findViewById<View>(R.id.sendButton).setOnLongClickListener(listener)
+        view.findViewById<View>(R.id.gptButton).setOnLongClickListener(listener)
         view.findViewById<View>(R.id.historyButton).setOnLongClickListener(listener)
         view.findViewById<View>(R.id.settingsButton).setOnLongClickListener(listener)
-        view.findViewById<View>(R.id.collapseButton).setOnLongClickListener(listener)
     }
 
     private fun toggleBarCollapsed() {
         isBarCollapsed = !isBarCollapsed
         menuControls.visibility = if (isBarCollapsed) View.GONE else View.VISIBLE
-        collapseButton.setImageResource(
+        dragHandle.setImageResource(
             if (isBarCollapsed) R.drawable.ic_overlay_expand else R.drawable.ic_overlay_collapse
         )
-        collapseButton.contentDescription = if (isBarCollapsed) "메뉴 펼치기" else "메뉴 접기"
-        DebugLog.d("OverlayBar", "collapsed=$isBarCollapsed")
+        dragHandle.contentDescription = if (isBarCollapsed) {
+            getString(R.string.overlay_handle_expand)
+        } else {
+            getString(R.string.overlay_handle_collapse)
+        }
+        dragHandle.tooltipText = dragHandle.contentDescription
+        barView.alpha = if (isBarCollapsed) COLLAPSED_ALPHA else 1f
+        DebugLog.d("OverlayBar", "collapsed=$isBarCollapsed alpha=${barView.alpha}")
         barView.post { clampBarHorizontally(barLayoutParams) }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun configureHandleGestures(lp: WindowManager.LayoutParams) {
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        dragHandle.setOnClickListener { toggleBarCollapsed() }
+        dragHandle.tooltipText = getString(R.string.overlay_handle_collapse)
+        dragHandle.setOnTouchListener(object : View.OnTouchListener {
+            private var sx = 0
+            private var sy = 0
+            private var downX = 0f
+            private var downY = 0f
+            private var pointerDown = false
+            private var dragging = false
+            private var movedBeyondSlop = false
+            private val activateDrag = Runnable {
+                if (pointerDown && !dragging) {
+                    dragging = true
+                    dragHandle.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    DebugLog.d("OverlayDrag", "hold activated")
+                }
+            }
+
+            override fun onTouch(v: View, e: MotionEvent): Boolean {
+                return when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        sx = lp.x
+                        sy = lp.y
+                        downX = e.rawX
+                        downY = e.rawY
+                        pointerDown = true
+                        dragging = false
+                        movedBeyondSlop = false
+                        v.isPressed = true
+                        v.postDelayed(activateDrag, DRAG_HOLD_MS)
+                        true
+                    }
+
+                    MotionEvent.ACTION_MOVE -> {
+                        val deltaX = e.rawX - downX
+                        val deltaY = e.rawY - downY
+                        if (kotlin.math.hypot(deltaX.toDouble(), deltaY.toDouble()) > touchSlop) {
+                            movedBeyondSlop = true
+                        }
+                        if (dragging) {
+                            lp.x = sx + deltaX.toInt()
+                            lp.y = sy + deltaY.toInt()
+                            clampBarToScreen(lp)
+                            windowManager.updateViewLayout(barView, lp)
+                        }
+                        true
+                    }
+
+                    MotionEvent.ACTION_UP -> {
+                        v.removeCallbacks(activateDrag)
+                        pointerDown = false
+                        v.isPressed = false
+                        if (dragging) {
+                            DebugLog.d("OverlayDrag", "finished x=${lp.x} y=${lp.y}")
+                        } else if (!movedBeyondSlop) {
+                            v.performClick()
+                        } else {
+                            DebugLog.d("OverlayDrag", "quick movement ignored before hold")
+                        }
+                        true
+                    }
+
+                    MotionEvent.ACTION_CANCEL -> {
+                        v.removeCallbacks(activateDrag)
+                        pointerDown = false
+                        dragging = false
+                        v.isPressed = false
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+        })
     }
 
     private fun spinnerAdapter(values: List<String>): ArrayAdapter<String> {
@@ -525,5 +605,18 @@ class OverlayBarService : Service(), OverlayVisibility {
         } catch (tr: Throwable) {
             DebugLog.e("OverlayPosition", "failed to clamp bar", tr)
         }
+    }
+
+    private fun clampBarToScreen(lp: WindowManager.LayoutParams) {
+        if (!barAttached || barView.width <= 0 || barView.height <= 0) return
+        val maxX = (resources.displayMetrics.widthPixels - barView.width).coerceAtLeast(0)
+        val maxY = (resources.displayMetrics.heightPixels - barView.height).coerceAtLeast(0)
+        lp.x = lp.x.coerceIn(0, maxX)
+        lp.y = lp.y.coerceIn(0, maxY)
+    }
+
+    private companion object {
+        const val DRAG_HOLD_MS = 240L
+        const val COLLAPSED_ALPHA = 0.42f
     }
 }

@@ -12,17 +12,7 @@
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:background="@drawable/bg_overlay_control"
-        android:contentDescription="드래그"
-        android:padding="7dp"
-        android:src="@drawable/ic_overlay_drag" />
-
-    <ImageButton
-        android:id="@+id/collapseButton"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginStart="3dp"
-        android:background="@drawable/bg_overlay_control"
-        android:contentDescription="메뉴 접기"
+        android:contentDescription="@string/overlay_handle_collapse"
         android:padding="7dp"
         android:src="@drawable/ic_overlay_collapse" />
 
@@ -79,6 +69,16 @@
                 android:indeterminateTint="@color/overlay_accent"
                 android:visibility="gone" />
         </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/gptButton"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_overlay_control"
+            android:contentDescription="@string/overlay_open_gpt"
+            android:padding="7dp"
+            android:src="@drawable/ic_overlay_gpt" />
 
         <ImageButton
             android:id="@+id/historyButton"

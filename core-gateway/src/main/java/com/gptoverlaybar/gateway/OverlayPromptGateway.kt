@@ -143,14 +143,17 @@ class OverlayPromptGateway(context: Context) : GatewayController {
                 stableMs = RESPONSE_STABLE_MS,
             )
             if (completion != null) {
+                val responseHtml = readLatestResponseHtml().takeIf { it.isNotBlank() }
                 DebugLog.d(
                     "GptGateway",
-                    "query completed mode=$completion count=${snapshot.assistantCount} chars=${snapshot.text.length}"
+                    "query completed mode=$completion count=${snapshot.assistantCount} " +
+                        "chars=${snapshot.text.length} htmlChars=${responseHtml?.length ?: 0}"
                 )
                 return@withContext GatewayResponse(
                     text = snapshot.text,
                     assistantCount = snapshot.assistantCount,
                     completion = completion,
+                    html = responseHtml,
                 )
             }
             if (hasNew && now - lastWaitLogAt >= RESPONSE_LOG_INTERVAL_MS) {
@@ -550,6 +553,16 @@ class OverlayPromptGateway(context: Context) : GatewayController {
         }
     }
 
+    private suspend fun readLatestResponseHtml(): String {
+        val raw = evaluateJavascript(LATEST_RESPONSE_HTML_SCRIPT)
+        return try {
+            (JSONTokener(raw).nextValue() as? String ?: raw).trim()
+        } catch (tr: Throwable) {
+            DebugLog.e("GptGateway", "response HTML parse failed raw=${raw.take(240)}", tr)
+            ""
+        }
+    }
+
     private fun runOnMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
@@ -620,6 +633,40 @@ class OverlayPromptGateway(context: Context) : GatewayController {
     stopVisible: /stop|중지|정지|생성 중지|응답 중지/i.test(labels),
     uploadingVisible: /uploading|첨부 중|업로드|파일을 처리/i.test(labels)
   });
+})();
+"""
+
+        private val LATEST_RESPONSE_HTML_SCRIPT = """
+(function() {
+  function norm(value) { return String(value || "").replace(/\s+/g, " ").trim(); }
+  const direct = Array.from(document.querySelectorAll("[data-message-author-role='assistant']"))
+    .filter(function(el) { return norm(el.innerText || el.textContent).length > 0; });
+  const articles = direct.length ? [] : Array.from(document.querySelectorAll("main article"))
+    .filter(function(el) { return norm(el.innerText || el.textContent).length > 0; });
+  const assistants = direct.length ? direct : articles;
+  const last = assistants.length ? assistants[assistants.length - 1] : null;
+  if (!last) return "";
+  const selector = ".markdown, .prose, [class*='markdown'], [class*='prose']";
+  const content = (last.matches && last.matches(selector)) ? last : (last.querySelector(selector) || last);
+  const clone = content.cloneNode(true);
+  clone.querySelectorAll("script,style,button,svg,canvas,form,input,textarea,select").forEach(function(el) {
+    el.remove();
+  });
+  clone.querySelectorAll("*").forEach(function(el) {
+    Array.from(el.attributes || []).forEach(function(attr) {
+      const name = String(attr.name || "").toLowerCase();
+      if (name === "style" || name === "class" || name === "id" ||
+          name.indexOf("data-") === 0 || name.indexOf("on") === 0) {
+        el.removeAttribute(attr.name);
+      }
+    });
+    if (el.tagName === "A") {
+      const href = String(el.getAttribute("href") || "");
+      if (!/^https?:\/\//i.test(href)) el.removeAttribute("href");
+      else { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer"); }
+    }
+  });
+  return clone.innerHTML || "";
 })();
 """
 

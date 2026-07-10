@@ -74,6 +74,7 @@ class SendCoordinator(
                 promptItemName = answerMetadata.promptItemName,
                 prompt = prompt,
                 response = response.text,
+                responseHtml = response.html,
                 capturePath = captured.path,
                 createdAtEpochMs = System.currentTimeMillis(),
             )

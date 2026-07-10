@@ -6,6 +6,7 @@ data class GatewayResponse(
     val text: String,
     val assistantCount: Int,
     val completion: GatewayCompletion,
+    val html: String? = null,
 )
 
 enum class GatewayCompletion { ACTIONS_READY, TEXT_STABLE }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_handle_collapse">메뉴 접기, 길게 눌러 이동</string>
+    <string name="overlay_handle_expand">메뉴 펼치기, 길게 눌러 이동</string>
+    <string name="overlay_open_gpt">ChatGPT 열기</string>
+</resources>

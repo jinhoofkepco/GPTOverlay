@@ -14,6 +14,7 @@ data class OverlayPromptSelection(
 interface OverlayActionHandler {
     fun openSettings(context: Context)
     fun openHistory(context: Context)
+    fun openGateway(context: Context)
     suspend fun sendPrompt(context: Context, selection: OverlayPromptSelection)
 }
 

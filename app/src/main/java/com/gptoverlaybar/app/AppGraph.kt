@@ -120,6 +120,15 @@ private object AppOverlayActionHandler : OverlayActionHandler {
         }
     }
 
+    override fun openGateway(context: Context) {
+        try {
+            AppGraph.gatewayController.openPanel()
+            DebugLog.d("OverlayActions", "gateway panel opened from bar")
+        } catch (tr: Throwable) {
+            DebugLog.e("OverlayActions", "failed to open gateway panel", tr)
+        }
+    }
+
     override suspend fun sendPrompt(context: Context, selection: OverlayPromptSelection) {
         DebugLog.d(
             "OverlayActions",

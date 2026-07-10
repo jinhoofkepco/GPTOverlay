@@ -1,10 +1,15 @@
 package com.gptoverlaybar.app
 
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -140,14 +145,108 @@ class HistoryActivity : AppCompatActivity() {
     private fun showDetail(answer: AnswerRecord) {
         val content = layoutInflater.inflate(R.layout.dialog_answer_detail, null)
         content.findViewById<TextView>(R.id.detailPromptText).text = answer.prompt
-        content.findViewById<TextView>(R.id.detailResponseText).text = answer.response
-        MaterialAlertDialogBuilder(this)
+        val responseView = content.findViewById<WebView>(R.id.detailResponseWebView).apply {
+            setBackgroundColor(ContextCompat.getColor(this@HistoryActivity, R.color.app_background))
+            settings.apply {
+                javaScriptEnabled = false
+                domStorageEnabled = false
+                allowFileAccess = false
+                allowContentAccess = false
+                blockNetworkLoads = true
+                builtInZoomControls = false
+                displayZoomControls = false
+                loadWithOverviewMode = false
+                useWideViewPort = false
+                defaultFontSize = 16
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    if (uri.scheme == "http" || uri.scheme == "https") {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                            .onFailure { DebugLog.e("HistoryActivity", "failed to open answer link $uri", it) }
+                    }
+                    return true
+                }
+            }
+            loadDataWithBaseURL(
+                "https://chatgpt.com/",
+                answerDocument(answer),
+                "text/html",
+                "UTF-8",
+                null,
+            )
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(answer.promptItemName)
             .setView(content)
             .setNegativeButton("삭제") { _, _ -> delete(answer.id) }
             .setPositiveButton("닫기", null)
-            .show()
-        DebugLog.d("HistoryActivity", "detail opened answer=${answer.id}")
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.apply {
+                setBackgroundDrawable(
+                    ColorDrawable(ContextCompat.getColor(this@HistoryActivity, R.color.surface_elevated))
+                )
+                setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (resources.displayMetrics.heightPixels * DETAIL_DIALOG_HEIGHT_RATIO).toInt(),
+                )
+            }
+            DebugLog.d("HistoryActivity", "detail dialog expanded to full width answer=${answer.id}")
+        }
+        dialog.setOnDismissListener {
+            responseView.stopLoading()
+            responseView.destroy()
+            DebugLog.d("HistoryActivity", "detail WebView destroyed answer=${answer.id}")
+        }
+        dialog.show()
+        DebugLog.d(
+            "HistoryActivity",
+            "detail opened answer=${answer.id} htmlChars=${answer.responseHtml?.length ?: 0}"
+        )
+    }
+
+    private fun answerDocument(answer: AnswerRecord): String {
+        val body = answer.responseHtml?.takeIf { it.isNotBlank() }
+            ?: "<div class=\"plain\">${TextUtils.htmlEncode(answer.response)}</div>"
+        return """
+            <!doctype html>
+            <html lang="ko">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=3">
+              <meta name="color-scheme" content="dark">
+              <style>
+                :root { color-scheme: dark; }
+                * { box-sizing: border-box; }
+                html, body { margin: 0; padding: 0; background: #0A0D10; color: #F4F6F8; }
+                body { padding: 14px 4px 28px; font: 16px/1.68 sans-serif; overflow-wrap: anywhere; }
+                p { margin: 0 0 1em; }
+                h1, h2, h3, h4 { color: #FFFFFF; line-height: 1.3; margin: 1.35em 0 0.55em; }
+                h1 { font-size: 1.55em; } h2 { font-size: 1.32em; }
+                h3 { font-size: 1.16em; } h4 { font-size: 1.05em; }
+                ul, ol { margin: 0.65em 0 1em; padding-left: 1.45em; }
+                li { margin: 0.35em 0; }
+                strong { color: #FFFFFF; font-weight: 700; }
+                a { color: #65E8B6; text-decoration: underline; text-underline-offset: 3px; }
+                blockquote { margin: 1em 0; padding: 0.15em 0 0.15em 1em; color: #C7CED6; border-left: 3px solid #42E0A4; }
+                code { padding: 0.15em 0.35em; border: 1px solid #343D48; border-radius: 4px; background: #171C22; font-family: monospace; font-size: 0.9em; }
+                pre { max-width: 100%; margin: 1em 0; padding: 14px; overflow-x: auto; border: 1px solid #343D48; border-radius: 7px; background: #11151A; white-space: pre; }
+                pre code { padding: 0; border: 0; background: transparent; font-size: 0.88em; }
+                table { width: 100%; margin: 1em 0; border-collapse: collapse; display: block; overflow-x: auto; }
+                th, td { padding: 9px 11px; border: 1px solid #343D48; text-align: left; vertical-align: top; }
+                th { background: #1A2027; color: #FFFFFF; }
+                hr { margin: 1.5em 0; border: 0; border-top: 1px solid #343D48; }
+                img { max-width: 100%; height: auto; }
+                .plain { white-space: pre-wrap; }
+                body > :first-child { margin-top: 0; }
+                body > :last-child { margin-bottom: 0; }
+              </style>
+            </head>
+            <body>$body</body>
+            </html>
+        """.trimIndent()
     }
 
     private fun confirmDelete(answer: AnswerRecord) {
@@ -190,5 +289,6 @@ class HistoryActivity : AppCompatActivity() {
     private companion object {
         const val MENU_OPEN = 1
         const val MENU_DELETE = 2
+        const val DETAIL_DIALOG_HEIGHT_RATIO = 0.90
     }
 }

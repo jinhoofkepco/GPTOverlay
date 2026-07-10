@@ -25,6 +25,7 @@ data class AnswerRecord(
     val promptItemName: String,
     val prompt: String,
     val response: String,
+    val responseHtml: String? = null,
     val capturePath: String? = null,
     val wordCard3Result: WordCard3AnswerResult? = null,
     val createdAtEpochMs: Long,
